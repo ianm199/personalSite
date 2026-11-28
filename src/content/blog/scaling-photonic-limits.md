@@ -991,3 +991,4 @@ I feel relatively strongly that the typical STEM academic is not sufficiently AI
 
 - Code and proof bundles: [ianm199/photon-limits](https://github.com/ianm199/photon-limits)
 - Paper: [Toward scalable computed bounds for 2D photonic design](https://doi.org/10.5281/zenodo.24599824) (Zenodo preprint)
+- Data: [large inputs for the proof bundles](https://doi.org/10.5281/zenodo.24608662) (Zenodo dataset, 3.6 GB). With these, all 44 proof bundles re-check from a clone of the repository.
