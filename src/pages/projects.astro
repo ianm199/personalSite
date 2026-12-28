@@ -3,7 +3,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { projects, githubUser } from '../data/projects';
 
-const response = await fetch(`https://api.github.com/users/${githubUser}/repos?per_page=100`);
+// Anonymous API requests share a low per-IP rate limit, which CI runners often exhaust.
+const token = process.env.GITHUB_TOKEN;
+const response = await fetch(`https://api.github.com/users/${githubUser}/repos?per_page=100`, {
+  headers: token ? { Authorization: `Bearer ${token}` } : {},
+});
 if (!response.ok) {
   throw new Error(`GitHub API returned ${response.status} while fetching repos for ${githubUser}`);
 }
