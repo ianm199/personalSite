@@ -136,6 +136,62 @@ function formatDate(date: Date): string {
     margin-bottom: 0;
   }
 
+  .post-content :global(.exchange) {
+    margin: var(--space-xl) 0;
+    padding: var(--space-lg);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .post-content :global(.exchange blockquote) {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .post-content :global(.exchange blockquote p) {
+    color: var(--text-primary);
+  }
+
+  .post-content :global(.exchange figcaption) {
+    margin-top: var(--space-md);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .post-content :global(.exchange details) {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .post-content :global(.exchange summary) {
+    cursor: pointer;
+    color: var(--text-secondary);
+  }
+
+  .post-content :global(.exchange summary:hover) {
+    color: var(--text-primary);
+  }
+
+  .post-content :global(.exchange details[open] summary) {
+    margin-bottom: var(--space-md);
+  }
+
+  .post-content :global(.exchange .speaker) {
+    margin: var(--space-lg) 0 var(--space-xs);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .post-content :global(.exchange details p:last-child) {
+    margin-bottom: 0;
+  }
+
   .post-content :global(pre) {
     margin: var(--space-lg) 0;
   }
