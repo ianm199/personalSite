@@ -32,7 +32,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const headers = new Headers(init?.headers);
+  headers.set('X-Blog-Editor', '1');
+  const res = await fetch(url, { ...init, headers });
   const payload = await res.json();
   if (!res.ok) {
     throw new ApiError(res.status, payload);
@@ -68,6 +70,13 @@ export function createApi(base: string) {
         body: JSON.stringify({ title }),
       });
     },
+    uploadImage(slug: string, image: Blob): Promise<{ file: string }> {
+      return request(`${apiBase}/image?slug=${encodeURIComponent(slug)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: image,
+      });
+    },
     publishPreflight(slug: string): Promise<PublishPreflight> {
       return request(`${apiBase}/publish/preflight?slug=${encodeURIComponent(slug)}`);
     },
@@ -85,6 +94,7 @@ export interface PublishPreflight {
   publishable: boolean;
   blockers: string[];
   fileState: 'new' | 'modified' | 'clean';
+  images: { state: 'new' | 'modified'; path: string }[];
   ahead: number;
   behind: number;
   aheadCommits: { sha: string; subject: string }[];

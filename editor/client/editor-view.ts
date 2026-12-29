@@ -3,7 +3,8 @@ import { EditorSelection } from '@codemirror/state';
 import { createApi, ApiError, type PostFields, type PostSummary } from './api';
 import { el } from './dom';
 import { createPublishController, localToday } from './publish';
-import { buildEditorExtensions, wrapSelection } from './cm-setup';
+import { buildEditorExtensions, foldFigures, wrapSelection } from './cm-setup';
+import { createImageInput } from './images';
 
 const AUTOSAVE_DELAY_MS = 750;
 const WORDS_PER_MINUTE = 238;
@@ -301,6 +302,35 @@ export async function mountEditor(
   banner.hidden = true;
   page.append(banner);
 
+  const uploadBanner = el('div', 'conflict-banner');
+  uploadBanner.hidden = true;
+  page.append(uploadBanner);
+
+  function showUploadError(message: string): void {
+    const dismiss = el('button', 'conflict-button', 'dismiss');
+    dismiss.addEventListener('click', () => {
+      uploadBanner.hidden = true;
+    });
+    uploadBanner.textContent = '';
+    uploadBanner.append(el('span', 'conflict-text', message), dismiss);
+    uploadBanner.hidden = false;
+  }
+
+  const imageInput = createImageInput({
+    upload: async (image) => {
+      const { file } = await api.uploadImage(slug, image);
+      return `![](${base}images/${file})`;
+    },
+    onProgress: (pending) => {
+      if (pending > 0) {
+        setStatus(`uploading ${pending} image(s)…`, 'busy');
+      } else if (!dirty && !saving) {
+        setStatus('image upload finished', 'ok');
+      }
+    },
+    onError: (message) => showUploadError(`image upload failed: ${message}`),
+  });
+
   function markDirty(): void {
     dirty = true;
     setStatus('editing…', 'busy');
@@ -390,6 +420,7 @@ export async function mountEditor(
   const view = new EditorView({
     doc: doc.body,
     extensions: buildEditorExtensions({
+      imageInput: imageInput.extension,
       onDocChanged: () => {
         markDirty();
         renderOutline();
@@ -401,6 +432,7 @@ export async function mountEditor(
       },
     }),
   });
+  foldFigures(view);
 
   async function save(): Promise<void> {
     if (conflicted) {
@@ -462,6 +494,7 @@ export async function mountEditor(
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: fresh.body },
       });
+      foldFigures(view);
       titleInput.value = fresh.fields.title;
       descriptionInput.value = fresh.fields.description;
       updateDescriptionCounter();
@@ -518,6 +551,10 @@ export async function mountEditor(
   publishButton.addEventListener('click', () => {
     if (conflicted) {
       setStatus('resolve the disk conflict before publishing', 'error');
+      return;
+    }
+    if (imageInput.isUploading()) {
+      setStatus('wait for the image upload to finish', 'error');
       return;
     }
     publishController.open();
@@ -702,7 +739,7 @@ export async function mountEditor(
   renderOutline();
 
   window.addEventListener('beforeunload', (event) => {
-    if (dirty || saving) {
+    if (dirty || saving || imageInput.isUploading()) {
       event.preventDefault();
     }
   });

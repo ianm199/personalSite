@@ -27,6 +27,16 @@ that appears next to the date on any rendered post in dev.
 - **New posts** scaffold as `draft: true`. Drafts render in dev (so the preview works)
   but are excluded from production builds and from the public post lists.
 
+### Images
+
+Paste or drop a PNG, JPEG, WebP or GIF into the Markdown pane. It is saved as
+`public/images/<slug>-<N>.<ext>` and `![](<base>images/<file>)` is inserted at the cursor
+(or the drop point). The server identifies the format from the file's bytes, rejects
+anything else (including SVG and animated PNG) and uploads over 25 MB, and re-encodes the
+image: EXIF orientation applied, metadata removed, color profile kept, and anything wider
+than 1280px scaled down. Re-encoding uses `sharp`, which Astro installs as an optional
+dependency. Deleting the Markdown line leaves the file in `public/images/`.
+
 ### Keyboard shortcuts
 
 | Keys | Action |
@@ -46,14 +56,15 @@ from existing posts' tags. Layout choices persist in `localStorage`.
 
 ### Publish
 
-The **publish** button commits *only the current post's file* and pushes to `main`,
-which triggers the GitHub Pages deploy. Before anything happens it runs a preflight:
+The **publish** button commits *only the current post's file and the images it links to*
+(untracked or modified files directly in `public/images/`) and pushes to `main`, which
+triggers the GitHub Pages deploy. Before anything happens it runs a preflight:
 
 - must be on `main`, with no merge/cherry-pick in progress;
 - fetches origin — being behind **blocks** (pull first); being ahead warns and lists the
   unpushed commits that would ride along;
-- shows a colored diff of exactly what will be committed, with an editable commit
-  message.
+- shows a colored diff of the post and lists the images that will be committed, with an
+  editable commit message.
 
 Drafts get an extra step first: checkboxes to flip `draft: false` and set the publish
 date to today. After pushing, the panel polls GitHub Actions (by commit sha) and reports
@@ -61,8 +72,8 @@ when the deploy completes. If the push fails after the commit, the commit surviv
 locally and the next preflight surfaces it via the ahead counter — publishing again
 pushes it.
 
-The rest of the working tree is never touched: commits are pathspec-scoped to the one
-file, and other staged changes stay staged.
+The rest of the working tree is never touched: commits are pathspec-scoped to those
+files, and other staged changes stay staged.
 
 ## Architecture
 
@@ -72,12 +83,14 @@ editor/
 ├── server/
 │   ├── middleware.mjs   connect handler at /__edit: shell HTML + JSON API; localhost guard
 │   ├── posts.mjs        fs layer: list/read/write/create, slug validation, sha256 hashing
+│   ├── images.mjs       upload checks and re-encoding; which images a post links to
 │   ├── frontmatter.mjs  split/parse (js-yaml CORE_SCHEMA) + style-exact serializer
 │   └── git.mjs          publish preflight + commit/push (fixed-argv execFile, no shell)
 └── client/
     ├── main.ts          entry: post list or editor view by ?slug=
     ├── editor-view.ts   editor DOM/state: form, autosave, outline, panes, preview iframe
     ├── cm-setup.ts      all CodeMirror extensions incl. custom foldService for HTML blocks
+    ├── images.ts        paste/drop upload and Markdown insertion
     ├── publish.ts       publish modal + deploy polling
     ├── api.ts           typed fetch wrappers; dom.ts — element helper
     └── editor.css       all styles (served via <link>, never imported from TS)
@@ -103,6 +116,8 @@ which HMR-reloads the preview iframe.
 3. **Localhost only.** `isLocalRequest` in `middleware.mjs` requires a loopback socket
    *and* a localhost Host header (DNS-rebinding defense) — publish makes this editor a
    path to production. Never run `astro dev --host`.
+   Every non-GET request also needs the `X-Blog-Editor` header, which other websites
+   cannot send; `request` in `client/api.ts` adds it.
 4. **Pathspec-scoped git.** `git.mjs` must never use `add -A`, `commit -a`, or
    directory pathspecs; the dirty working tree around the editor is user state.
 5. New `@codemirror/*` packages must be added to `optimizeDeps.include` in

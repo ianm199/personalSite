@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { listPosts, readPost, writePost, createPost, resolvePostPath } from './posts.mjs';
 import { preflight, publish } from './git.mjs';
+import { saveImage, referencedImages, UPLOAD_LIMIT } from './images.mjs';
 
 const BODY_LIMIT = 2 * 1024 * 1024;
 
@@ -36,28 +37,44 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function readJsonBody(req) {
+/**
+ * Every request that writes must carry this header. A cross-origin page
+ * cannot send a custom header without a CORS preflight, which the dev
+ * server refuses for non-local origins.
+ */
+function hasEditorHeader(req) {
+  return req.headers['x-blog-editor'] === '1';
+}
+
+/** Drains an oversized body without keeping it, so the client receives the 413. */
+function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > BODY_LIMIT) {
-        req.destroy();
+      if (size <= limit) {
+        chunks.push(chunk);
+      }
+    });
+    req.on('end', () => {
+      if (size > limit) {
         reject(Object.assign(new Error('request body too large'), { status: 413 }));
         return;
       }
-      chunks.push(chunk);
-    });
-    req.on('end', () => {
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-      } catch {
-        reject(Object.assign(new Error('invalid JSON body'), { status: 400 }));
-      }
+      resolve(Buffer.concat(chunks));
     });
     req.on('error', reject);
   });
+}
+
+async function readJsonBody(req) {
+  const body = await readBody(req, BODY_LIMIT);
+  try {
+    return JSON.parse(body.toString('utf8'));
+  } catch {
+    throw Object.assign(new Error('invalid JSON body'), { status: 400 });
+  }
 }
 
 function shellHtml(base) {
@@ -79,13 +96,29 @@ function shellHtml(base) {
 `;
 }
 
-export function createEditorMiddleware({ base, repoRoot, blogDir, clientDir, refreshContent }) {
+export function createEditorMiddleware({
+  base,
+  repoRoot,
+  blogDir,
+  imagesDir,
+  clientDir,
+  refreshContent,
+}) {
   function postPathspec(slug) {
     return path.relative(repoRoot, resolvePostPath(blogDir, slug));
+  }
+  async function imagePathspecs(slug) {
+    const postPath = resolvePostPath(blogDir, slug);
+    const files = await referencedImages(postPath, imagesDir, `${base}images/`);
+    return files.map((file) => path.relative(repoRoot, file));
   }
   return async (req, res) => {
     if (!isLocalRequest(req)) {
       sendJson(res, 403, { error: 'editor is localhost-only' });
+      return;
+    }
+    if (req.method !== 'GET' && !hasEditorHeader(req)) {
+      sendJson(res, 403, { error: 'missing editor header' });
       return;
     }
     const url = new URL(req.url, 'http://localhost');
@@ -117,14 +150,21 @@ export function createEditorMiddleware({ base, repoRoot, blogDir, clientDir, ref
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/publish/preflight') {
-        const relPath = postPathspec(url.searchParams.get('slug'));
-        sendJson(res, 200, await preflight(repoRoot, relPath));
+        const slug = url.searchParams.get('slug');
+        const relPath = postPathspec(slug);
+        sendJson(res, 200, await preflight(repoRoot, relPath, await imagePathspecs(slug)));
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/publish') {
         const { slug, message } = await readJsonBody(req);
         const relPath = postPathspec(slug);
-        sendJson(res, 200, await publish(repoRoot, relPath, message));
+        sendJson(res, 200, await publish(repoRoot, relPath, await imagePathspecs(slug), message));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/image') {
+        const data = await readBody(req, UPLOAD_LIMIT);
+        const slug = url.searchParams.get('slug');
+        sendJson(res, 201, await saveImage({ blogDir, imagesDir }, slug, data));
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/new') {

@@ -2,13 +2,21 @@ import { minimalSetup } from 'codemirror';
 import { EditorView, keymap, highlightActiveLine } from '@codemirror/view';
 import { EditorSelection, EditorState, Prec, type Extension } from '@codemirror/state';
 import { markdown, markdownKeymap } from '@codemirror/lang-markdown';
-import { syntaxTree, foldGutter, foldKeymap, foldService } from '@codemirror/language';
+import {
+  syntaxTree,
+  codeFolding,
+  foldEffect,
+  foldGutter,
+  foldKeymap,
+  foldService,
+} from '@codemirror/language';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { indentWithTab } from '@codemirror/commands';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 
 export interface EditorExtensionsOptions {
+  imageInput: Extension;
   onDocChanged: () => void;
   onSave: () => void;
 }
@@ -142,6 +150,62 @@ function htmlBlockFoldService(
   return null;
 }
 
+const FIG_OPEN = /^<!-- fig:([\w-]+) -->\s*$/;
+
+/**
+ * A generated chart sits between `<!-- fig:NAME -->` and `<!-- /fig:NAME -->`
+ * and runs to hundreds of lines of SVG. Folds the whole span below the opening
+ * marker so the chart reads as one line.
+ */
+function figureFoldService(
+  state: EditorState,
+  lineStart: number,
+): { from: number; to: number } | null {
+  const line = state.doc.lineAt(lineStart);
+  const match = FIG_OPEN.exec(line.text);
+  if (match === null) {
+    return null;
+  }
+  const close = `<!-- /fig:${match[1]} -->`;
+  for (let num = line.number + 1; num <= state.doc.lines; num += 1) {
+    const next = state.doc.line(num);
+    if (next.text.trim() === close) {
+      return { from: line.to, to: next.to };
+    }
+  }
+  return null;
+}
+
+/** Folds every chart block in the document. */
+export function foldFigures(view: EditorView): void {
+  const { state } = view;
+  const effects = [];
+  for (let num = 1; num <= state.doc.lines; num += 1) {
+    const range = figureFoldService(state, state.doc.line(num).from);
+    if (range !== null) {
+      effects.push(foldEffect.of(range));
+    }
+  }
+  if (effects.length > 0) {
+    view.dispatch({ effects });
+  }
+}
+
+const folding = codeFolding({
+  preparePlaceholder: (state, range) => {
+    const match = FIG_OPEN.exec(state.doc.lineAt(range.from).text);
+    return match === null ? '…' : `chart: ${match[1]} (click to expand)`;
+  },
+  placeholderDOM: (_view, onclick, label: string) => {
+    const span = document.createElement('span');
+    span.className = 'cm-foldPlaceholder';
+    span.textContent = label;
+    span.title = 'unfold';
+    span.onclick = onclick;
+    return span;
+  },
+});
+
 /**
  * Assembles every CodeMirror extension the post editor needs: the markdown
  * language, theming, autosave/outline wiring via `onDocChanged`, the Mod-s
@@ -152,8 +216,9 @@ function htmlBlockFoldService(
  * bookkeeping.
  */
 export function buildEditorExtensions(options: EditorExtensionsOptions): Extension[] {
-  const { onDocChanged, onSave } = options;
+  const { imageInput, onDocChanged, onSave } = options;
   return [
+    imageInput,
     minimalSetup,
     markdown({ addKeymap: false }),
     oneDark,
@@ -164,7 +229,9 @@ export function buildEditorExtensions(options: EditorExtensionsOptions): Extensi
     highlightSelectionMatches(),
     closeBrackets(),
     closeBracketsData,
+    folding,
     foldGutter(),
+    foldService.of(figureFoldService),
     foldService.of(htmlBlockFoldService),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {

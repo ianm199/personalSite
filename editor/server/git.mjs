@@ -99,6 +99,25 @@ async function fileDiff(repoRoot, relPath, state) {
   return stdout;
 }
 
+/** The subset of `relPaths` that is untracked or differs from HEAD. */
+async function changedImages(repoRoot, relPaths) {
+  if (relPaths.length === 0) {
+    return [];
+  }
+  const { stdout } = await run(repoRoot, [
+    'status',
+    '--porcelain',
+    '-z',
+    '--untracked-files=all',
+    '--',
+    ...relPaths,
+  ]);
+  return stdout
+    .split('\0')
+    .map((entry) => ({ state: /[?A]/.test(entry.slice(0, 2)) ? 'new' : 'modified', path: entry.slice(3) }))
+    .filter((image) => relPaths.includes(image.path));
+}
+
 async function remoteRepo(repoRoot) {
   const { stdout } = await run(repoRoot, ['remote', 'get-url', 'origin']);
   const match = /[:/]([^:/]+)\/([^/]+?)(?:\.git)?$/.exec(stdout.trim());
@@ -108,7 +127,7 @@ async function remoteRepo(repoRoot) {
   return { owner: match[1], name: match[2] };
 }
 
-export async function preflight(repoRoot, relPath) {
+export async function preflight(repoRoot, relPath, imagePaths) {
   const blockers = [];
   const branch = await currentBranch(repoRoot);
   if (branch !== 'main') {
@@ -145,7 +164,8 @@ export async function preflight(repoRoot, relPath) {
       });
   }
   const state = await fileState(repoRoot, relPath);
-  if (state === 'clean') {
+  const images = await changedImages(repoRoot, imagePaths);
+  if (state === 'clean' && images.length === 0) {
     blockers.push('no changes to publish — file matches the last commit');
   }
   const diff = state === 'clean' ? '' : await fileDiff(repoRoot, relPath, state);
@@ -154,6 +174,7 @@ export async function preflight(repoRoot, relPath) {
     publishable: blockers.length === 0,
     blockers,
     fileState: state,
+    images,
     ahead,
     behind,
     aheadCommits,
@@ -163,7 +184,7 @@ export async function preflight(repoRoot, relPath) {
   };
 }
 
-export async function publish(repoRoot, relPath, message) {
+export async function publish(repoRoot, relPath, imagePaths, message) {
   if (typeof message !== 'string' || message.trim() === '' || message.length > 500) {
     throw httpError(400, 'commit message must be a non-empty string under 500 chars');
   }
@@ -172,11 +193,13 @@ export async function publish(repoRoot, relPath, message) {
     throw httpError(409, `not on main (currently on ${branch})`);
   }
   const state = await fileState(repoRoot, relPath);
-  if (state === 'clean') {
+  const images = await changedImages(repoRoot, imagePaths);
+  if (state === 'clean' && images.length === 0) {
     throw httpError(409, 'no changes to publish — file matches the last commit');
   }
-  await runWithLockRetry(repoRoot, ['add', '--', relPath]);
-  await runWithLockRetry(repoRoot, ['commit', '-m', message.trim(), '--', relPath]);
+  const paths = [relPath, ...images.map((image) => image.path)];
+  await runWithLockRetry(repoRoot, ['add', '--', ...paths]);
+  await runWithLockRetry(repoRoot, ['commit', '-m', message.trim(), '--', ...paths]);
   const head = await run(repoRoot, ['rev-parse', 'HEAD']);
   const sha = head.stdout.trim();
   try {

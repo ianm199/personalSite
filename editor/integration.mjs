@@ -39,6 +39,7 @@ export default function editor() {
           base: config.base.endsWith('/') ? config.base : `${config.base}/`,
           repoRoot: fileURLToPath(config.root),
           blogDir: fileURLToPath(new URL('src/content/blog/', config.root)),
+          imagesDir: fileURLToPath(new URL('images/', config.publicDir)),
           clientDir: fileURLToPath(new URL('./client/', import.meta.url)),
         };
       },

@@ -115,12 +115,23 @@ export function createPublishController(hooks: PublishHooks): { open: () => void
       return;
     }
 
-    const stateNote =
-      pf.fileState === 'new'
-        ? 'new file — first commit of this post'
-        : 'changes since last commit';
-    panel.append(el('p', 'publish-note', stateNote));
-    panel.append(renderDiff(pf.diff));
+    const stateNotes = {
+      new: 'new file — first commit of this post',
+      modified: 'changes since last commit',
+      clean: 'post text is unchanged',
+    };
+    panel.append(el('p', 'publish-note', stateNotes[pf.fileState]));
+    if (pf.fileState !== 'clean') {
+      panel.append(renderDiff(pf.diff));
+    }
+
+    if (pf.images.length > 0) {
+      const list = el('ul', 'publish-blockers');
+      for (const image of pf.images) {
+        list.append(el('li', 'publish-blocker', `${image.path} (${image.state})`));
+      }
+      panel.append(el('p', 'publish-note', 'images committed with this post:'), list);
+    }
 
     if (pf.ahead > 0) {
       const note = el('div', 'publish-ahead');
