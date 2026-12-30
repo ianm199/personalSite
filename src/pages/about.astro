@@ -3,9 +3,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 const experience = [
   {
+    company: 'Dirac',
+    role: 'Software Engineer',
+    period: 'Aug 2026 - Present',
+  },
+  {
     company: 'Prizeout',
     role: 'Software Engineer',
-    period: 'Dec 2023 - Present',
+    period: 'Dec 2023 - Aug 2026',
   },
   {
     company: 'Coin Metrics',
@@ -33,10 +38,9 @@ const experience = [
 <BaseLayout title="About - Ian McLaughlin" description="About Ian McLaughlin">
   <div class="about-page">
     <h1>About</h1>
-    <p class="tagline">Exploring Technology in NYC</p>
 
     <section class="section">
-      <h2>experience</h2>
+      <h2>Experience</h2>
       <div class="experience-list">
         {experience.map((job) => (
           <div class="job">
@@ -51,11 +55,11 @@ const experience = [
     </section>
 
     <section class="section">
-      <h2>connect</h2>
+      <h2>Connect</h2>
       <div class="connect-links">
-        <a href="mailto:ianmclaughlin1398@gmail.com">email</a>
+        <a href="mailto:ianmclaughlin1398@gmail.com">Email</a>
         <span class="sep">/</span>
-        <a href="https://github.com/ianm199" target="_blank" rel="noopener noreferrer">github</a>
+        <a href="https://github.com/ianm199" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </section>
   </div>
@@ -64,15 +68,12 @@ const experience = [
 <style>
   .about-page {
     padding: var(--space-xl) 0;
+    max-width: 740px;
+    margin: auto;
   }
 
   .about-page h1 {
-    margin-bottom: var(--space-sm);
-  }
-
-  .tagline {
-    color: var(--text-muted);
-    margin-bottom: var(--space-2xl);
+    margin-bottom: var(--space-xl);
   }
 
   .section {

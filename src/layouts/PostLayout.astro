@@ -51,14 +51,17 @@ function formatDate(date: Date): string {
     </div>
 
     <footer class="post-footer">
-      <a href={`${base}blog`} class="back-link">← all posts</a>
+      <a href={`${base}blog`} class="back-link">← All writing</a>
     </footer>
   </article>
 </BaseLayout>
 
 <style>
   .post {
-    padding: var(--space-xl) 0;
+    max-width: 730px;
+    margin: auto;
+    overflow-wrap: anywhere;
+    padding: clamp(0px, 5vw - 20px, 32px) 0;
   }
 
   .post-header {
@@ -80,7 +83,8 @@ function formatDate(date: Date): string {
   }
 
   .post-header h1 {
-    font-size: 1.5rem;
+    font-size: clamp(2.15rem, 5.4vw, 3.8rem);
+    text-wrap: balance;
     margin-bottom: var(--space-sm);
   }
 
@@ -96,14 +100,37 @@ function formatDate(date: Date): string {
   }
 
   .post-content {
-    line-height: 1.8;
+    font: 400 clamp(1.25rem, 2.1vw, 1.375rem)/1.6 var(--serif);
+    --border: color-mix(in srgb, var(--text-primary) 32%, var(--bg));
+  }
+
+  .post-content :global(p),
+  .post-content :global(ul),
+  .post-content :global(ol) {
+    color: var(--text-primary);
+  }
+
+  .post-content :global(figure) {
+    margin-inline: 0;
+    overflow-x: auto;
+  }
+
+  .post-content :global(table) {
+    display: block;
+    overflow-x: auto;
+    font: 1rem/1.5 var(--font-body);
+  }
+
+  .post-content :global(th),
+  .post-content :global(td) {
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
   }
 
   .post-content :global(h2) {
     margin-top: var(--space-2xl);
     margin-bottom: var(--space-md);
-    font-size: 1.1rem;
-    color: var(--text-secondary);
+    font-size: 1.5em;
   }
 
   .post-content :global(h3) {
@@ -116,7 +143,7 @@ function formatDate(date: Date): string {
   }
 
   .post-content :global(a) {
-    color: var(--text-primary);
+    color: var(--accent);
     border-bottom: 1px solid var(--border);
     transition: border-color 0.15s;
   }
@@ -156,7 +183,7 @@ function formatDate(date: Date): string {
 
   .post-content :global(.exchange figcaption) {
     margin-top: var(--space-md);
-    font-size: 13px;
+    font: 0.95rem/1.5 var(--font-body);
     color: var(--text-muted);
   }
 
@@ -164,7 +191,7 @@ function formatDate(date: Date): string {
     margin-top: var(--space-md);
     padding-top: var(--space-md);
     border-top: 1px solid var(--border);
-    font-size: 14px;
+    font-size: 1.1rem;
   }
 
   .post-content :global(.exchange summary) {
@@ -182,7 +209,7 @@ function formatDate(date: Date): string {
 
   .post-content :global(.exchange .speaker) {
     margin: var(--space-lg) 0 var(--space-xs);
-    font-size: 12px;
+    font: 0.9rem var(--font-body);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-muted);

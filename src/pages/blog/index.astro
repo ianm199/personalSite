@@ -13,16 +13,7 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
 
     <div class="posts-list">
       {posts.length > 0 ? (
-        posts.map((post, index) => (
-          <PostCard
-            title={post.data.title}
-            description={post.data.description}
-            pubDate={post.data.pubDate}
-            slug={post.slug}
-            tags={post.data.tags}
-            index={index}
-          />
-        ))
+        posts.map((post) => <PostCard post={post} heading="h2" />)
       ) : (
         <p class="empty">nothing yet</p>
       )}
@@ -40,8 +31,7 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
   }
 
   .posts-list {
-    display: flex;
-    flex-direction: column;
+    border-top: 1px solid var(--border);
   }
 
   .empty {

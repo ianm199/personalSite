@@ -1,81 +1,55 @@
 ---
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+import ThemeToggle from './ThemeToggle.astro';
 
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const navItems = [
-  { href: `${base}projects`, label: 'projects' },
-  { href: `${base}blog`, label: 'writing' },
-  { href: `${base}about`, label: 'about' },
+  { href: base + 'blog', label: 'Writing' },
+  { href: base + 'projects', label: 'Projects' },
+  { href: base + 'about', label: 'About' },
 ];
-
-const currentPath = Astro.url.pathname;
 ---
 
 <header class="site-header">
-  <div class="header-content">
-    <a href={base} class="site-logo">ian mclaughlin</a>
-    <nav>
-      {navItems.map(({ href, label }) => {
-        const isActive = currentPath === href || (href !== base && currentPath.startsWith(href));
-        return (
-          <a href={href} class:list={['nav-link', { active: isActive }]}>
-            {label}
-          </a>
-        );
-      })}
-    </nav>
-  </div>
+  <a href={base} class="initials" aria-label="Ian McLaughlin, home">IM</a>
+  <nav>
+    {navItems.map(({ href, label }) => (
+      <a href={href} aria-current={Astro.url.pathname.startsWith(href) ? 'page' : undefined}>
+        {label}
+      </a>
+    ))}
+    <ThemeToggle />
+  </nav>
 </header>
 
 <style>
+  .site-header, nav {
+    display: flex;
+    align-items: center;
+  }
+
   .site-header {
-    padding: var(--space-lg) var(--space-lg);
+    justify-content: space-between;
+    padding: clamp(10px, 2vw, 22px) 0;
     border-bottom: 1px solid var(--border);
   }
 
-  .header-content {
-    max-width: var(--max-width);
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-lg);
-  }
-
-  .site-logo {
-    color: var(--text-primary);
-    font-weight: 500;
-    border: none;
+  .initials {
+    font: italic 600 2rem/1 var(--serif);
+    letter-spacing: -0.09em;
+    padding: 9px 5px 3px 0;
   }
 
   nav {
-    display: flex;
-    gap: var(--space-md);
+    gap: clamp(12px, 4vw, 32px);
+    font-size: clamp(0.875rem, 3.7vw, 1rem);
+    font-weight: 550;
   }
 
-  .nav-link {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    border: none;
-    transition: color 0.15s;
+  nav a {
+    padding: 10px 0;
   }
 
-  .nav-link:hover {
-    color: var(--text-secondary);
-  }
-
-  .nav-link.active {
-    color: var(--text-primary);
-  }
-
-  @media (max-width: 480px) {
-    nav {
-      gap: var(--space-sm);
-    }
-
-    .nav-link {
-      font-size: 0.85rem;
-    }
+  [aria-current] {
+    color: var(--accent);
   }
 </style>

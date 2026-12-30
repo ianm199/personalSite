@@ -1,43 +1,21 @@
----
-const currentYear = new Date().getFullYear();
----
-
 <footer class="site-footer">
-  <div class="footer-content">
-    <a href="https://github.com/ianm199" target="_blank" rel="noopener noreferrer">github</a>
-    <p class="copyright">© {currentYear}</p>
-  </div>
+  <span>© {new Date().getFullYear()} Ian McLaughlin</span>
+  <a href="mailto:ianmclaughlin1398@gmail.com">Email</a>
+  <a href="https://github.com/ianm199" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 </footer>
 
 <style>
   .site-footer {
-    margin-top: auto;
-    padding: var(--space-xl) var(--space-lg);
-    border-top: 1px solid var(--border);
-  }
-
-  .footer-content {
-    max-width: var(--max-width);
-    margin: 0 auto;
     display: flex;
+    gap: clamp(12px, 3vw, 24px);
     align-items: center;
-    justify-content: space-between;
-  }
-
-  .footer-content a {
+    padding: 26px 0;
+    border-top: 1px solid var(--border);
     color: var(--text-muted);
-    font-size: 0.85rem;
-    border: none;
-    transition: color 0.15s;
+    font-size: clamp(0.8rem, 3.5vw, 0.925rem);
   }
 
-  .footer-content a:hover {
-    color: var(--text-secondary);
-  }
-
-  .copyright {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    margin: 0;
+  span {
+    margin-right: auto;
   }
 </style>

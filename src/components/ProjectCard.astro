@@ -30,8 +30,8 @@ const { title, blurb, language, stars, url } = Astro.props;
 <style>
   .project-card {
     display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: var(--space-md);
+    grid-template-columns: 128px 1fr;
+    gap: var(--space-lg);
     padding: var(--space-md) 0;
     border-bottom: 1px solid var(--border);
   }
@@ -57,20 +57,20 @@ const { title, blurb, language, stars, url } = Astro.props;
   }
 
   .project-title:hover h3 {
-    color: var(--text-secondary);
+    color: var(--accent);
   }
 
   .project-blurb {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.9rem;
+    font-size: 1rem;
     line-height: 1.5;
   }
 
   .project-stats {
     margin-top: var(--space-sm);
     display: flex;
-    gap: var(--space-md);
+    gap: var(--space-lg);
   }
 
   .stars {

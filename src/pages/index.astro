@@ -1,174 +1,123 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
-import { getCollection } from 'astro:content';
-import { projects, githubUser } from '../data/projects';
+import { Image } from 'astro:assets';
+import lastTrain from '../assets/last-train.png';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 5);
 
-const featured = projects.filter((project) => project.featured);
-
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <BaseLayout title="Ian McLaughlin">
-  <section class="hero">
-    <h1>Ian McLaughlin</h1>
-    <p class="tagline">software engineer</p>
-    <div class="links">
-      <a href={`${base}about`}>about</a>
-      <span class="sep">·</span>
-      <a href="https://github.com/ianm199" target="_blank" rel="noopener noreferrer">github</a>
+  <section class="intro">
+    <Image
+      src={lastTrain}
+      alt="Pixel art of an elevated train passing a futuristic Manhattan skyline at dusk."
+      widths={[480, 800, 1280, 1600]}
+      sizes="(max-width: 700px) 100vw, min(65vw, 720px)"
+      loading="eager"
+      fetchpriority="high"
+      quality={87}
+    />
+    <div>
+      <h1>Ian McLaughlin</h1>
+      <p>I’m a software engineer in NYC.</p>
     </div>
   </section>
 
-  <section class="work">
-    <h2>selected work</h2>
-    <div class="work-list">
-      {featured.map((project) => (
-        <a
-          href={`https://github.com/${githubUser}/${project.repo}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="work-item"
-        >
-          <span class="work-title">{project.title}</span>
-          <span class="work-blurb">{project.blurb}</span>
-        </a>
-      ))}
-    </div>
-    <a href={`${base}projects`} class="all-link">all projects →</a>
-  </section>
-
-  <section class="posts">
-    <h2>recent</h2>
-    {posts.length > 0 ? (
-      <div class="posts-list">
-        {posts.map((post, index) => (
-          <PostCard
-            title={post.data.title}
-            description={post.data.description}
-            pubDate={post.data.pubDate}
-            slug={post.slug}
-            tags={post.data.tags}
-            index={index}
-          />
-        ))}
-      </div>
-    ) : (
-      <p class="empty">nothing yet</p>
-    )}
-
-    <a href={`${base}blog`} class="all-link">all posts →</a>
+  <section>
+    <header class="writing">
+      <h2>Recent writing</h2>
+      <a href={base + 'blog'}>All writing <span aria-hidden="true">→</span></a>
+    </header>
+    {posts.map((post) => <PostCard post={post} />)}
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: var(--space-3xl) 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .hero h1 {
-    margin-bottom: var(--space-xs);
-  }
-
-  .tagline {
-    color: var(--text-muted);
-    margin-bottom: var(--space-lg);
-  }
-
-  .links {
+  .intro {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    min-height: clamp(240px, 28vw, 320px);
+    padding: var(--space-lg) 0;
+    margin-bottom: var(--space-xl);
   }
 
-  .links a {
-    color: var(--text-muted);
-    border: none;
-    transition: color 0.15s;
+  .intro img {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 auto;
+    height: 100%;
+    width: 70%;
+    object-fit: cover;
+    object-position: 55% 50%;
+    mask-image: linear-gradient(to right, transparent, #0002 16%, #000 37%);
   }
 
-  .links a:hover {
-    color: var(--text-secondary);
+  h1 {
+    font-size: clamp(2.6rem, 5.6vw, 3.95rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
   }
 
-  .sep {
-    color: var(--text-muted);
+  .intro p {
+    font: 400 clamp(1.2rem, 2.1vw, 1.4rem)/1.4 var(--serif);
+    margin: 0;
   }
 
-  .work {
-    padding: var(--space-xl) 0 0;
-  }
-
-  .work h2 {
-    margin-bottom: var(--space-lg);
-  }
-
-  .work-list {
+  .writing {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--text-muted);
+    padding-top: 24px;
   }
 
-  .work-item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-md) 0;
-    border: none;
-    border-bottom: 1px solid var(--border);
+  h2 {
+    margin: 0;
   }
 
-  .work-item:last-child {
-    border-bottom: none;
+  .writing a {
+    color: var(--accent);
+    font-size: 0.925rem;
+    font-weight: 550;
   }
 
-  .work-title {
-    color: var(--text-primary);
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
-  .work-item:hover .work-title {
-    color: var(--text-secondary);
-  }
+  @media (max-width: 700px) {
+    .intro {
+      display: block;
+      padding: 0;
+      margin: calc(-1 * var(--space-xl)) 0 26px;
+    }
 
-  .work-blurb {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    line-height: 1.5;
-  }
+    .intro img {
+      position: static;
+      display: block;
+      width: 100vw;
+      max-width: none;
+      height: auto;
+      margin: 0 calc(-1 * var(--gutter)) 22px;
+      mask-image: none;
+    }
 
-  .posts {
-    padding: var(--space-xl) 0;
-  }
+    h1 {
+      font-size: clamp(2rem, 11.8vw, 3.75rem);
+      margin-bottom: 12px;
+    }
 
-  .posts h2 {
-    margin-bottom: var(--space-lg);
-  }
-
-  .posts-list {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .empty {
-    color: var(--text-muted);
-  }
-
-  .all-link {
-    display: inline-block;
-    margin-top: var(--space-lg);
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    border: none;
-    transition: color 0.15s;
-  }
-
-  .all-link:hover {
-    color: var(--text-secondary);
+    .writing {
+      padding-top: 20px;
+    }
   }
 </style>

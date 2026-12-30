@@ -1,16 +1,18 @@
+@import '@fontsource-variable/newsreader/standard.css';
+@import '@fontsource-variable/newsreader/standard-italic.css';
+@import '@fontsource-variable/dm-sans/standard.css';
+
 :root {
-  --font-body: 'SF Mono', ui-monospace, SFMono-Regular, 'JetBrains Mono', Consolas, monospace;
-  --font-mono: var(--font-body);
-
-  --bg: #18181b;
-  --bg-elevated: #27272a;
-  --border: #3f3f46;
-
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-
-  --accent: #a1a1aa;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --bg: #faf9f6;
+  --bg-elevated: #eeede7;
+  --border: #d6d4cc;
+  --text-primary: #20242a;
+  --text-secondary: #41464e;
+  --text-muted: #5b6169;
+  --accent: #885120;
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -21,7 +23,19 @@
   --space-3xl: 64px;
   --space-4xl: 96px;
 
-  --max-width: 640px;
+  --max-width: 960px;
+  --gutter: clamp(20px, 6vw, 64px);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171b;
+  --bg-elevated: #21252b;
+  --border: #393d43;
+  --text-primary: #f4f1ea;
+  --text-secondary: #d2d4d6;
+  --text-muted: #adb3bb;
+  --accent: #edbf85;
 }
 
 *,
@@ -32,7 +46,7 @@
 
 html {
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 100%;
   line-height: 1.7;
   background-color: var(--bg);
   color: var(--text-primary);
@@ -44,53 +58,51 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
+  min-height: 100svh;
+  width: min(var(--max-width), 100% - 2 * var(--gutter));
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
 }
 
 main {
   flex: 1;
-  width: 100%;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: var(--space-xl) var(--space-lg);
+  padding: var(--space-xl) 0;
 }
 
 a {
-  color: var(--text-primary);
+  color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid var(--border);
-  transition: border-color 0.15s;
 }
 
 a:hover {
-  border-color: var(--text-primary);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-body);
+  font-family: var(--serif);
   font-weight: 500;
   margin: 0 0 var(--space-md);
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
 }
 
 h1 {
-  font-size: 1.5rem;
-  color: var(--text-primary);
+  font-size: clamp(2.5rem, 6vw, 4rem);
 }
 
 h2 {
-  font-size: 1.1rem;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 400;
+  font-size: clamp(1.65rem, 3vw, 2rem);
 }
 
 h3 {
-  font-size: 1rem;
-  color: var(--text-primary);
+  font-size: 1.5rem;
 }
 
 p {
@@ -155,6 +167,6 @@ li::marker {
 }
 
 ::selection {
-  background: var(--text-muted);
-  color: var(--text-primary);
+  background: var(--accent);
+  color: var(--bg);
 }

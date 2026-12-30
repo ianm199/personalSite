@@ -1,107 +1,75 @@
 ---
+import type { CollectionEntry } from 'astro:content';
+
 interface Props {
-  title: string;
-  description: string;
-  pubDate: Date;
-  slug: string;
-  tags?: string[];
-  index?: number;
+  post: CollectionEntry<'blog'>;
+  heading?: 'h2' | 'h3';
 }
 
-const { title, description, pubDate, slug, tags } = Astro.props;
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}
+const { heading: Heading = 'h3' } = Astro.props;
+const { data: { title, description, pubDate }, slug } = Astro.props.post;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const date = pubDate.toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 ---
 
-<article class="post-card">
-  <div class="post-meta">
-    <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+<a href={base + 'blog/' + slug} class="post-card">
+  <time datetime={pubDate.toISOString()}>{date}</time>
+  <div>
+    <Heading class="title">{title}</Heading>
+    {description && <p>{description}</p>}
   </div>
-  <div class="post-content">
-    <a href={`${base}blog/${slug}`} class="post-title">
-      <h3>{title}</h3>
-    </a>
-    <p class="post-description">{description}</p>
-    {tags && tags.length > 0 && (
-      <div class="tags">
-        {tags.map((tag) => (
-          <span class="tag">{tag}</span>
-        ))}
-      </div>
-    )}
-  </div>
-</article>
+</a>
 
 <style>
   .post-card {
     display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: var(--space-md);
-    padding: var(--space-md) 0;
+    grid-template-columns: 128px 1fr;
+    gap: var(--space-lg);
+    padding: 28px 0;
     border-bottom: 1px solid var(--border);
   }
 
   .post-card:last-child {
-    border-bottom: none;
-  }
-
-  .post-meta time {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
-
-  .post-title {
     border: none;
-    display: inline;
   }
 
-  .post-title h3 {
-    margin: 0 0 var(--space-xs);
-    font-weight: 500;
-    display: inline;
-  }
-
-  .post-title:hover h3 {
-    color: var(--text-secondary);
-  }
-
-  .post-description {
-    margin: 0;
+  time {
     color: var(--text-muted);
     font-size: 0.9rem;
-    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    padding-top: 2px;
   }
 
-  .tags {
-    margin-top: var(--space-sm);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
+  .title {
+    font-size: clamp(1.55rem, 3.3vw, 2.05rem);
+    margin: 0;
+    max-width: 42ch;
+    text-wrap: balance;
   }
 
-  .tag {
+  p {
+    max-width: 68ch;
+    margin: 9px 0 0;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    line-height: 1.55;
+    text-wrap: pretty;
   }
 
-  .tag::before {
-    content: '#';
-  }
-
-  @media (max-width: 480px) {
+  @media (max-width: 700px) {
     .post-card {
       grid-template-columns: 1fr;
-      gap: var(--space-xs);
+      padding: 21px 0;
+      gap: 9px;
+    }
+
+    time {
+      font-size: 0.825rem;
+      padding: 0;
     }
   }
 </style>
